@@ -37,7 +37,7 @@ override STAGINGVERSION := $(STAGINGVERSIONPREFIX)$(patsubst $(STAGINGVERSIONPRE
 PROJECT ?= $(shell gcloud config get-value project 2>/dev/null)
 .DEFAULT_GOAL := build
 
-.PHONY: generate imports fmt vet build buildTest install test clean-gen clean clean-all build-csi
+.PHONY: generate imports fmt vet build build-linux buildTest install test clean-gen clean clean-all build-csi
 
 generate:
 	go generate ./...
@@ -53,6 +53,9 @@ vet: fmt
 
 build: vet
 	go build .
+
+build-linux:
+	GOOS=linux GOARCH=amd64 go build -o gcsfuse-linux .
 
 buildTest: vet
 	go test -run=PATTERN_THAT_DOES_NOT_MATCH_ANYTHING ./...
