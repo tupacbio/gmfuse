@@ -452,6 +452,16 @@ params:
     usage: "Stay in the foreground after mounting."
     default: false
 
+  - config-path: "gcs-auth.access-token-file"
+    flag-name: "access-token-file"
+    type: "resolvedPath"
+    usage: >-
+      Path to a file containing a raw access token for Bearer authentication
+      (e.g., from 'gcloud auth print-access-token'). The file should contain
+      only the token string. Mutually exclusive with --key-file and --token-url.
+      If not set, the CLOUDSDK_AUTH_ACCESS_TOKEN environment variable is checked
+      as a fallback.
+
   - config-path: "gcs-auth.anonymous-access"
     flag-name: "anonymous-access"
     type: "bool"

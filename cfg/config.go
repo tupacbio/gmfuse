@@ -481,6 +481,8 @@ type FileSystemConfig struct {
 }
 
 type GcsAuthConfig struct {
+	AccessTokenFile ResolvedPath `yaml:"access-token-file"`
+
 	AnonymousAccess bool `yaml:"anonymous-access"`
 
 	KeyFile ResolvedPath `yaml:"key-file"`
@@ -653,6 +655,8 @@ type WriteConfig struct {
 }
 
 func BuildFlagSet(flagSet *pflag.FlagSet) error {
+
+	flagSet.StringP("access-token-file", "", "", "Path to a file containing a raw access token for Bearer authentication (e.g., from 'gcloud auth print-access-token'). The file should contain only the token string. Mutually exclusive with --key-file and --token-url. If not set, the CLOUDSDK_AUTH_ACCESS_TOKEN environment variable is checked as a fallback.")
 
 	flagSet.BoolP("anonymous-access", "", false, "This flag disables authentication.")
 
@@ -1206,6 +1210,10 @@ func BuildFlagSet(flagSet *pflag.FlagSet) error {
 }
 
 func BindFlags(v *viper.Viper, flagSet *pflag.FlagSet) error {
+
+	if err := v.BindPFlag("gcs-auth.access-token-file", flagSet.Lookup("access-token-file")); err != nil {
+		return err
+	}
 
 	if err := v.BindPFlag("gcs-auth.anonymous-access", flagSet.Lookup("anonymous-access")); err != nil {
 		return err

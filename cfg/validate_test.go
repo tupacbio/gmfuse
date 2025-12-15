@@ -1023,3 +1023,95 @@ func TestValidateProfile(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateGcsAuthConfig(t *testing.T) {
+	t.Parallel()
+	testCases := []struct {
+		name      string
+		gcsAuth   GcsAuthConfig
+		wantErr   bool
+		errSubstr string
+	}{
+		{
+			name:    "no_auth_methods",
+			gcsAuth: GcsAuthConfig{},
+			wantErr: false,
+		},
+		{
+			name: "only_key_file",
+			gcsAuth: GcsAuthConfig{
+				KeyFile: "/path/to/key.json",
+			},
+			wantErr: false,
+		},
+		{
+			name: "only_access_token_file",
+			gcsAuth: GcsAuthConfig{
+				AccessTokenFile: "/path/to/token",
+			},
+			wantErr: false,
+		},
+		{
+			name: "only_token_url",
+			gcsAuth: GcsAuthConfig{
+				TokenUrl: "https://example.com/token",
+			},
+			wantErr: false,
+		},
+		{
+			name: "key_file_and_access_token_file",
+			gcsAuth: GcsAuthConfig{
+				KeyFile:         "/path/to/key.json",
+				AccessTokenFile: "/path/to/token",
+			},
+			wantErr:   true,
+			errSubstr: "mutually exclusive",
+		},
+		{
+			name: "key_file_and_token_url",
+			gcsAuth: GcsAuthConfig{
+				KeyFile:  "/path/to/key.json",
+				TokenUrl: "https://example.com/token",
+			},
+			wantErr:   true,
+			errSubstr: "mutually exclusive",
+		},
+		{
+			name: "access_token_file_and_token_url",
+			gcsAuth: GcsAuthConfig{
+				AccessTokenFile: "/path/to/token",
+				TokenUrl:        "https://example.com/token",
+			},
+			wantErr:   true,
+			errSubstr: "mutually exclusive",
+		},
+		{
+			name: "all_three_auth_methods",
+			gcsAuth: GcsAuthConfig{
+				KeyFile:         "/path/to/key.json",
+				AccessTokenFile: "/path/to/token",
+				TokenUrl:        "https://example.com/token",
+			},
+			wantErr:   true,
+			errSubstr: "mutually exclusive",
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			c := validConfig(t)
+			c.GcsAuth = tc.gcsAuth
+
+			err := ValidateConfig(&mockIsSet{}, &c)
+
+			if tc.wantErr {
+				assert.Error(t, err)
+				if tc.errSubstr != "" {
+					assert.Contains(t, err.Error(), tc.errSubstr)
+				}
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}

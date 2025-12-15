@@ -152,6 +152,7 @@ func createStorageHandle(newConfig *cfg.Config, userAgent string, metricHandle m
 		UserAgent:                  userAgent,
 		CustomEndpoint:             newConfig.GcsConnection.CustomEndpoint,
 		KeyFile:                    string(newConfig.GcsAuth.KeyFile),
+		AccessTokenFile:            string(newConfig.GcsAuth.AccessTokenFile),
 		AnonymousAccess:            newConfig.GcsAuth.AnonymousAccess,
 		TokenUrl:                   newConfig.GcsAuth.TokenUrl,
 		ReuseTokenFromUrl:          newConfig.GcsAuth.ReuseTokenFromUrl,

@@ -18,7 +18,9 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
+	"github.com/googlecloudplatform/gcsfuse/v3/internal/logger"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 	storagev1 "google.golang.org/api/storage/v1"
@@ -81,13 +83,45 @@ func newTokenSourceFromPath(ctx context.Context, path string, scope string) (oau
 	return ts, err
 }
 
+// Environment variable name for access token fallback.
+const CloudSDKAuthAccessTokenEnvVar = "CLOUDSDK_AUTH_ACCESS_TOKEN"
+
+// newStaticTokenSource creates a static token source from a raw access token.
+// Logs a warning since the token won't auto-refresh.
+func newStaticTokenSource(accessToken string, source string) oauth2.TokenSource {
+	logger.Warnf("Using static access token from %s. Token will not auto-refresh and may expire.", source)
+	return oauth2.StaticTokenSource(&oauth2.Token{AccessToken: accessToken})
+}
+
+// newTokenSourceFromAccessTokenFile reads a raw access token from a file and
+// creates a static token source.
+func newTokenSourceFromAccessTokenFile(path string) (oauth2.TokenSource, error) {
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("reading access token file %q: %w", path, err)
+	}
+	token := strings.TrimSpace(string(contents))
+	if token == "" {
+		return nil, fmt.Errorf("access token file %q is empty", path)
+	}
+	return newStaticTokenSource(token, fmt.Sprintf("file %q", path)), nil
+}
+
 // GetTokenSource generates the token-source for GCS endpoint by following oauth2.0 authentication
-// for key-file and default-credential flow.
+// for key-file, access-token-file, token-url, and default-credential flow.
 // It also supports generating the self-signed JWT tokenSource for key-file authentication which can be
 // used by custom-endpoint(e.g. TPC).
+//
+// Priority order:
+//  1. keyFile - Service account JSON key file
+//  2. accessTokenFile - File containing raw access token
+//  3. tokenUrl - URL to fetch token from
+//  4. CLOUDSDK_AUTH_ACCESS_TOKEN env var - Raw access token
+//  5. ADC - Application Default Credentials
 func GetTokenSource(
 	ctx context.Context,
 	keyFile string,
+	accessTokenFile string,
 	tokenUrl string,
 	reuseTokenFromUrl bool,
 ) (tokenSrc oauth2.TokenSource, err error) {
@@ -98,9 +132,15 @@ func GetTokenSource(
 	if keyFile != "" {
 		tokenSrc, err = newTokenSourceFromPath(ctx, keyFile, scope)
 		method = "newTokenSourceFromPath"
+	} else if accessTokenFile != "" {
+		tokenSrc, err = newTokenSourceFromAccessTokenFile(accessTokenFile)
+		method = "newTokenSourceFromAccessTokenFile"
 	} else if tokenUrl != "" {
 		tokenSrc, err = newProxyTokenSource(ctx, tokenUrl, reuseTokenFromUrl)
 		method = "newProxyTokenSource"
+	} else if envToken := os.Getenv(CloudSDKAuthAccessTokenEnvVar); envToken != "" {
+		tokenSrc = newStaticTokenSource(envToken, fmt.Sprintf("environment variable %s", CloudSDKAuthAccessTokenEnvVar))
+		method = "StaticTokenSource(env)"
 	} else {
 		tokenSrc, err = google.DefaultTokenSource(ctx, scope)
 		method = "DefaultTokenSource"

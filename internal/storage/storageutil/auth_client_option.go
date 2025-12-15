@@ -26,13 +26,25 @@ import (
 	"google.golang.org/api/option"
 )
 
-// GetClientAuthOptionsAndToken returns client options and a token source using either a token URL or fallback to key file/ADC.
+// GetClientAuthOptionsAndToken returns client options and a token source using either a token URL, access token file, or fallback to key file/ADC.
 func GetClientAuthOptionsAndToken(ctx context.Context, config *StorageClientConfig) ([]option.ClientOption, oauth2.TokenSource, error) {
 	// If Token URL is provided, attempt to fetch token source directly.
 	if config.TokenUrl != "" {
 		tokenSrc, err := auth2.NewTokenSourceFromURL(ctx, config.TokenUrl, config.ReuseTokenFromUrl)
 		if err != nil {
 			return nil, nil, fmt.Errorf("while fetching token source: %w", err)
+		}
+
+		clientOpts := []option.ClientOption{option.WithTokenSource(tokenSrc)}
+		return clientOpts, tokenSrc, nil
+	}
+
+	// If AccessTokenFile is provided or CLOUDSDK_AUTH_ACCESS_TOKEN env var is set,
+	// use CreateTokenSource which handles these cases.
+	if config.AccessTokenFile != "" {
+		tokenSrc, err := CreateTokenSource(config)
+		if err != nil {
+			return nil, nil, fmt.Errorf("while fetching token source from access token file: %w", err)
 		}
 
 		clientOpts := []option.ClientOption{option.WithTokenSource(tokenSrc)}

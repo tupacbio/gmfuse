@@ -56,6 +56,7 @@ type StorageClientConfig struct {
 	UserAgent          string
 	CustomEndpoint     string
 	KeyFile            string
+	AccessTokenFile    string
 	TokenUrl           string
 	ReuseTokenFromUrl  bool
 	MaxRetrySleep      time.Duration
@@ -172,10 +173,10 @@ func CreateHttpClient(storageClientConfig *StorageClientConfig, tokenSrc oauth2.
 	return httpClient, err
 }
 
-// It creates the token-source from the provided
-// key-file or using ADC search order (https://cloud.google.com/docs/authentication/application-default-credentials#order).
+// It creates the token-source from the provided key-file, access-token-file, token-url,
+// or using ADC search order (https://cloud.google.com/docs/authentication/application-default-credentials#order).
 func CreateTokenSource(storageClientConfig *StorageClientConfig) (tokenSrc oauth2.TokenSource, err error) {
-	return auth.GetTokenSource(context.Background(), storageClientConfig.KeyFile, storageClientConfig.TokenUrl, storageClientConfig.ReuseTokenFromUrl)
+	return auth.GetTokenSource(context.Background(), storageClientConfig.KeyFile, storageClientConfig.AccessTokenFile, storageClientConfig.TokenUrl, storageClientConfig.ReuseTokenFromUrl)
 }
 
 // StripScheme strips the scheme part of given url.

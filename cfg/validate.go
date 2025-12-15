@@ -271,6 +271,48 @@ func isValidOptimizationProfile(config *Config) error {
 	return nil
 }
 
+func isValidGcsAuthConfig(config *GcsAuthConfig) error {
+	// Count how many mutually exclusive auth methods are specified.
+	authMethodsCount := 0
+	var authMethods []string
+
+	if config.KeyFile != "" {
+		authMethodsCount++
+		authMethods = append(authMethods, "--key-file")
+	}
+	if config.AccessTokenFile != "" {
+		authMethodsCount++
+		authMethods = append(authMethods, "--access-token-file")
+	}
+	if config.TokenUrl != "" {
+		authMethodsCount++
+		authMethods = append(authMethods, "--token-url")
+	}
+
+	if authMethodsCount > 1 {
+		return fmt.Errorf("%s are mutually exclusive and cannot be used together", formatAuthMethods(authMethods))
+	}
+
+	return nil
+}
+
+// formatAuthMethods formats a slice of auth method names for error messages.
+func formatAuthMethods(methods []string) string {
+	if len(methods) == 2 {
+		return methods[0] + " and " + methods[1]
+	}
+	// For 3 or more methods
+	result := ""
+	for i, m := range methods {
+		if i == len(methods)-1 {
+			result += "and " + m
+		} else {
+			result += m + ", "
+		}
+	}
+	return result
+}
+
 // ValidateConfig returns a non-nil error if the config is invalid.
 func ValidateConfig(v isSet, config *Config) error {
 	var err error
@@ -293,6 +335,10 @@ func ValidateConfig(v isSet, config *Config) error {
 
 	if err = isValidURL(config.GcsAuth.TokenUrl); err != nil {
 		return fmt.Errorf("error parsing token-url config: %w", err)
+	}
+
+	if err = isValidGcsAuthConfig(&config.GcsAuth); err != nil {
+		return fmt.Errorf("error parsing gcs-auth config: %w", err)
 	}
 
 	if err = isValidSequentialReadSizeMB(config.GcsConnection.SequentialReadSizeMb); err != nil {
