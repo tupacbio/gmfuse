@@ -55,6 +55,7 @@ build: vet
 	go build .
 
 # Custom List API URL for FUSE integration - change this to your actual gminer URL
+# CUSTOM_LIST_API_URL ?= http://host.docker.internal:4001/api/fuse/list
 CUSTOM_LIST_API_URL ?= https://app.genomeminer.ai/api/fuse/list
 
 build-linux:

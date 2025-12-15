@@ -291,6 +291,14 @@ func (sh *storageClient) lookupBucketType(bucketName string) (*gcs.BucketType, e
 		return &gcs.BucketType{}, nil // Assume defaults
 	}
 
+	// Skip GetStorageLayout in custom list API mode.
+	// Downscoped tokens don't have bucket-level list permission required for this call.
+	// Assumes standard bucket (non-HNS, non-Zonal) which is correct for most use cases.
+	if os.Getenv(GMinerFuseAPIKeyEnv) != "" {
+		logger.Infof("Custom list API mode: skipping GetStorageLayout, assuming standard bucket")
+		return &gcs.BucketType{}, nil
+	}
+
 	startTime := time.Now()
 	logger.Infof("GetStorageLayout <- (%s)", bucketName)
 	storageLayout, err := sh.getStorageLayout(bucketName)
