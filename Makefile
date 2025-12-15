@@ -54,8 +54,11 @@ vet: fmt
 build: vet
 	go build .
 
+# Custom List API URL for FUSE integration - change this to your actual gminer URL
+CUSTOM_LIST_API_URL ?= https://app.genomeminer.ai/api/fuse/list
+
 build-linux:
-	GOOS=linux GOARCH=amd64 go build -o gcsfuse-linux .
+	GOOS=linux GOARCH=amd64 go build -ldflags "-X github.com/googlecloudplatform/gcsfuse/v3/internal/storage.CustomListAPIURL=$(CUSTOM_LIST_API_URL)" -o gcsfuse-linux .
 
 buildTest: vet
 	go test -run=PATTERN_THAT_DOES_NOT_MATCH_ANYTHING ./...

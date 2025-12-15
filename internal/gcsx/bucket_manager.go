@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path"
 	"time"
 
@@ -191,6 +192,23 @@ func (bm *bucketManager) SetUpBucket(
 			ReaderLatency: bm.config.DummyIOCfg.ReaderLatency,
 			PerMBLatency:  bm.config.DummyIOCfg.PerMbLatency,
 		})
+	}
+
+	// Enable custom list API if configured.
+	// This wraps ListObjects calls to route through a custom API for access control.
+	// The API key must be set via GMINER_FUSE_API_KEY environment variable.
+	// The API URL is set via the CustomListAPIURL build flag or GMINER_FUSE_API_URL env var.
+	if apiURL := storage.CustomListAPIURL; apiURL != "" {
+		if os.Getenv(storage.GMinerFuseAPIKeyEnv) != "" {
+			logger.Infof("Enabling custom list API for bucket %q (URL: %s)\n", name, apiURL)
+			b, err = storage.NewCustomListBucket(b, storage.CustomListBucketConfig{
+				APIURL: apiURL,
+			})
+			if err != nil {
+				err = fmt.Errorf("NewCustomListBucket: %w", err)
+				return
+			}
+		}
 	}
 
 	// Enable monitoring.
