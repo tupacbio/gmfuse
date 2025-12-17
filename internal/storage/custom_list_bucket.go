@@ -32,8 +32,29 @@ import (
 // e.g., go build -ldflags "-X github.com/googlecloudplatform/gcsfuse/v3/internal/storage.CustomListAPIURL=https://your-api.com/api/v1/gcs/list"
 var CustomListAPIURL string
 
-// Environment variable name for the API key
-const GMinerFuseAPIKeyEnv = "GMINER_FUSE_API_KEY"
+// Environment variable names for the API key and URL
+const (
+	GMinerFuseAPIKeyEnv = "GMINER_FUSE_API_KEY"
+	GMinerFuseAPIURLEnv = "GMINER_FUSE_API_URL" // Runtime override for CustomListAPIURL
+)
+
+// IsCustomListAPIEnabled returns true if custom list API mode is enabled.
+// This requires both an API key and an API URL (either from env var or build flag).
+func IsCustomListAPIEnabled() bool {
+	if os.Getenv(GMinerFuseAPIKeyEnv) == "" {
+		return false
+	}
+	// Check for URL from env var or build flag
+	return os.Getenv(GMinerFuseAPIURLEnv) != "" || CustomListAPIURL != ""
+}
+
+// GetCustomListAPIURL returns the configured API URL, checking env var first, then build flag.
+func GetCustomListAPIURL() string {
+	if url := os.Getenv(GMinerFuseAPIURLEnv); url != "" {
+		return url
+	}
+	return CustomListAPIURL
+}
 
 // customListBucket wraps a gcs.Bucket and intercepts ListObjects calls
 // to route them through a custom API for access control.
@@ -62,10 +83,14 @@ type CustomListBucketConfig struct {
 func NewCustomListBucket(wrapped gcs.Bucket, config CustomListBucketConfig) (gcs.Bucket, error) {
 	apiURL := config.APIURL
 	if apiURL == "" {
-		apiURL = CustomListAPIURL
+		// Runtime env var takes precedence over build-time value
+		apiURL = os.Getenv(GMinerFuseAPIURLEnv)
 	}
 	if apiURL == "" {
-		return nil, fmt.Errorf("custom list API URL not configured: set CustomListAPIURL build flag or provide APIURL in config")
+		apiURL = CustomListAPIURL // build-time fallback
+	}
+	if apiURL == "" {
+		return nil, fmt.Errorf("custom list API URL not configured: set %s env var or CustomListAPIURL build flag", GMinerFuseAPIURLEnv)
 	}
 
 	apiKey := config.APIKey
